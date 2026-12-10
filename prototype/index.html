@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wedding Week Invites</title>
+<meta name="claude:search" content="A wedding week invitation manager: the host lists each function, ticks which guests are invited to which function, sends personalised WhatsApp invites and tracks RSVPs per function. Guests get their own RSVP page showing only the functions they are invited to. Like a guest-list and RSVP tool for multi-event weddings.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE tender, celebratory, but a working tool
+   IDEA a printed wedding-week card: each function a line on the card, ticked per guest
+   PICTURE the live guest × function tick list, first thing on screen
+   COLOUR AND TYPE white / aubergine ink, marigold accent, rose support; Cormorant titles, Manrope body
+   LAYOUT top bar with couple name + tabs, one calm column up to 900px, cards stack on phones */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17101a);--card:light-dark(#faf6f8,#22182a);--ink:light-dark(#2a1530,#f3e9f2);--mut:light-dark(#6f5a74,#b9a5bd);--line:light-dark(#eadde8,#3a2b40);--gold:#e8a33d;--rose:light-dark(#b8365f,#ef7a9c);--plum:light-dark(#2a1530,#3a2342)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0}
+button,input,textarea,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:900px;margin:0 auto;padding:0 max(4vw,14px)}
+.small{font-size:13px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--plum);color:#f6ecf4}
+.top{display:flex;align-items:end;justify-content:space-between;gap:12px;padding-top:22px;flex-wrap:wrap}
+.top h1{font-size:clamp(32px,6vw,46px)}
+.top .sub{color:#e2c9dc;font-size:14px}
+nav{display:flex;gap:4px;overflow-x:auto;padding:14px 0 0}
+nav a{flex:none;padding:12px 16px;border-radius:12px 12px 0 0;color:#e2c9dc;text-decoration:none;font-weight:500;min-height:44px}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
+</style>
+<header id="hostHead">
+  <div class="wrap">
+    <div class="top">
+      <div><h1 id="coupleT">Wedding week</h1><div class="sub" id="weekT"></div></div>
+      <div class="sub">Sample data, edit freely</div>
+    </div>
+    <nav id="nav">
+      <a href="#guests">Guests</a><a href="#events">Functions</a><a href="#send">Send</a><a href="#responses">Responses</a>
+    </nav>
+  </div>
+</header>
+
+<style>
+main{padding:22px 0 60px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.in{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;min-height:44px}
+.btn{border:0;border-radius:10px;padding:10px 16px;min-height:44px;background:var(--plum);color:#fff;font-weight:600}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.gold{background:var(--gold);color:#2a1530}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px}
+.g-head{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.g-name{font-weight:700;font-size:17px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;min-height:40px;font-size:14px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#2a1530}
+.step{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.step button{border:0;background:transparent;width:40px;height:40px;font-size:18px}
+.step span{min-width:2.2em;text-align:center;font-weight:700}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:16px}
+.sum .card{margin:0}
+.sum b{font-family:"Cormorant Garamond",serif;font-size:30px;display:block;line-height:1}
+.x{border:0;background:transparent;color:var(--mut);min-width:44px;min-height:44px;border-radius:10px}
+.x.arm{background:var(--rose);color:#fff}
+details.card summary{cursor:pointer;font-weight:600;min-height:28px}
+textarea.in{width:100%;min-height:110px}
+.ev{display:grid;grid-template-columns:110px 1fr;gap:14px}
+.ev .when{font-family:"Cormorant Garamond",serif;font-size:26px;line-height:1.05}
+.ev .when small{display:block;font-family:Manrope,sans-serif;font-size:14px;color:var(--mut);margin-top:4px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+.fgrid label{font-size:13px;color:var(--mut);display:grid;gap:3px}
+.msg{white-space:pre-wrap;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--line)}
+.tag.ok{background:#2f8f5b;color:#fff}.tag.no{background:var(--rose);color:#fff}.tag.sent{background:var(--gold);color:#2a1530}
+.meter{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--line);margin:10px 0 6px}
+.meter i{display:block}
+.big{font-family:"Cormorant Garamond",serif;font-size:44px;line-height:1}
+.rows div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
+.split{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:10px;font-size:14px;color:var(--mut)}.split>span{display:inline-flex;align-items:center;gap:6px}.split .step button{width:36px;height:36px}
+.tick{display:flex!important;align-items:center;gap:8px;font-size:14px!important;color:var(--ink)!important;min-height:44px;grid-column:1/-1}.tick input{width:20px;height:20px;accent-color:var(--gold)}
+.empty{text-align:center;color:var(--mut);padding:30px 10px}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+@media(max-width:600px){.ev{grid-template-columns:1fr;gap:6px}}
+</style>
+<main class="wrap" id="main"></main>
+
+<style>
+#guestView{display:none;min-height:100vh;background:var(--plum);padding:28px 14px 60px}
+.inv{max-width:560px;margin:0 auto;background:var(--bg);border-radius:22px;padding:26px 22px;border-top:6px solid var(--gold)}
+.inv h1{font-size:clamp(36px,9vw,50px);text-align:center}
+.inv .lead{text-align:center;color:var(--mut);margin:8px 0 20px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:10px 18px;min-height:44px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--plum);color:#fff}
+.seg button.n[aria-pressed=true]{background:var(--rose)}
+</style>
+<div id="guestView"><div class="inv" id="inv"></div></div>
+
+<script>
+{
+const KEY='wedweek-mvp-v1';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=p=>p+Math.random().toString(36).slice(2,7);
+const seed0=()=>({v:3,couple:'Aisha & Yusuf',base:'https://invites.example/r',deadline:'2027-02-20',
+ events:[
+  {id:'e1',name:'Mehndi',date:'2027-03-11',time:'18:30',venue:'Family home, Houghton',dress:'Yellow & green'},
+  {id:'e2',name:'Nikah',date:'2027-03-12',time:'14:00',venue:'Mosque, Fordsburg',dress:'Modest formal'},
+  {id:'e3',name:'Reception',date:'2027-03-13',time:'19:00',venue:'The Glasshouse, Sandton',dress:'Black tie'},
+  {id:'e4',name:'Walima',date:'2027-03-14',time:'13:00',venue:'Garden venue, Lenasia',dress:'Smart casual'}],
+ guests:[
+  {id:'g1',name:'Fatima Patel',phone:'082 555 0101',seats:4,inv:{e1:4,e2:4,e3:4,e4:4},sent:{e1:1,e2:1,e3:1,e4:1},rsvp:{e1:{a:'yes',n:4},e2:{a:'yes',n:4},e3:{a:'yes',n:3}},diet:''},
+  {id:'g2',name:'Zaid Moosa',phone:'071 555 0144',seats:2,inv:{e2:2,e3:2},sent:{e2:1,e3:1},rsvp:{e2:{a:'yes',n:2},e3:{a:'no',n:0}},diet:'Vegetarian'},
+  {id:'g3',name:'Thandi Nkosi',phone:'083 555 0177',seats:2,inv:{e3:2},sent:{e3:1},rsvp:{},diet:''},
+  {id:'g4',name:'Essop family',phone:'084 555 0190',seats:5,inv:{e1:5,e2:2,e3:2,e4:5},sent:{},rsvp:{},diet:''},
+  {id:'g5',name:'Naadira Khan',phone:'072 555 0112',seats:3,inv:{e1:3,e3:3},sent:{},rsvp:{},diet:''},
+  {id:'g6',name:'James & Priya Reddy',phone:'076 555 0133',seats:2,inv:{e3:2,e4:2},sent:{e3:1,e4:1},rsvp:{e3:{a:'yes',n:2},e4:{a:'yes',n:2}},diet:'No nuts'},
+  {id:'g7',name:'Uncle Ebrahim',phone:'082 555 0166',seats:6,inv:{e2:2,e4:6},sent:{},rsvp:{},diet:''}]});
+const seed=()=>{const s=seed0();s.events[1].kind='announce';s.guests.forEach(g=>{delete g.inv.e2;delete g.rsvp.e2;delete g.sent.e2});return s};
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.events)S=seed();
+if(!S.v||S.v<2){S.guests.forEach(g=>{for(const k in g.inv)g.inv[k]=g.seats});S.v=2}
+if(S.v<3){const n=S.events.find(e=>/nikah/i.test(e.name));if(n){n.kind='announce';S.guests.forEach(g=>{delete g.inv[n.id];delete g.rsvp[n.id];delete g.sent[n.id]})}S.v=3}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let q='',sendFilter='todo',armed=null;
+const $=id=>document.getElementById(id);
+const dt=d=>{const[y,m,dd]=(d||'').split('-').map(Number);return y?new Date(y,m-1,dd):null};
+const fd=(d,o={weekday:'short',day:'numeric',month:'short'})=>{const x=dt(d);return x?x.toLocaleDateString('en-ZA',o):'Date TBC'};
+const evs=()=>S.events.slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+const ev=id=>S.events.find(e=>e.id===id);
+const isA=e=>e.kind==='announce';const invEvs=()=>evs().filter(e=>!isA(e));const ann=()=>evs().filter(isA);
+const gInv=g=>invEvs().filter(e=>g.inv[e.id]);
+const annTxt=()=>ann().map(e=>`\n\nWe're also pleased to announce that the ${e.name} will take place on ${fd(e.date)} at ${e.time}${e.venue?', '+e.venue:''}.`).join('');
+const wa=p=>{let d=String(p).replace(/\D/g,'');if(d.startsWith('0'))d='27'+d.slice(1);return d};
+const link=g=>S.base.replace(/\/$/,'')+'/'+g.id;
+const msg=g=>{const f=g.name.split(/[ &]/)[0];
+ return `Hi ${f}! ${S.couple} would love you to join them for their wedding week:\n\n`+
+ gInv(g).map(e=>`• ${e.name} (${g.inv[e.id]} seat${g.inv[e.id]>1?'s':''}): ${fd(e.date)}, ${e.time}\n  ${e.venue}${e.dress?' · Dress: '+e.dress:''}`).join('\n')+
+ annTxt()+`\n\nPlease RSVP by ${fd(S.deadline,{day:'numeric',month:'long'})}:\n${link(g)}`};
+
+function head(){$('coupleT').textContent=S.couple;const e=evs();
+ $('weekT').textContent=e.length?`${e.length} functions · ${fd(e[0].date,{day:'numeric',month:'short'})} – ${fd(e[e.length-1].date,{day:'numeric',month:'short',year:'numeric'})}`:'No functions yet'}
+
+function stats(e){let inv=0,seats=0,yes=0,no=0,pend=0,yh=0;
+ for(const g of S.guests){if(!g.inv[e.id])continue;inv++;seats+=g.inv[e.id];const r=g.rsvp[e.id];
+  if(r&&r.a==='yes'){yes+=r.n;yh++}else if(r&&r.a==='no')no+=g.inv[e.id];else pend+=g.inv[e.id]}
+ return{inv,seats,yes,no,pend,yh}}
+
+function vGuests(){
+ const list=S.guests.filter(g=>!q||(g.name+g.phone).toLowerCase().includes(q.toLowerCase()));
+ return `<div class="sum">${invEvs().map(e=>{const s=stats(e);return `<div class="card"><b>${s.seats}</b><span class="small">${esc(e.name)} · ${s.inv} households</span>
+  <div style="display:flex;gap:6px;margin-top:8px"><button class="btn alt" style="padding:6px 10px;min-height:36px;font-size:13px" data-all="${e.id}">All</button><button class="btn alt" style="padding:6px 10px;min-height:36px;font-size:13px" data-none="${e.id}">None</button></div></div>`}).join('')}</div>
+ <form class="card" id="addG"><div class="fgrid">
+  <label>Guest or household<input class="in" name="n" required placeholder="e.g. The Dawood family"></label>
+  <label>WhatsApp number<input class="in" name="p" required inputmode="tel" placeholder="082 123 4567"></label>
+  <label>Household size<input class="in" name="s" type="number" min="1" max="20" value="2"></label>
+  <label>&nbsp;<button class="btn">Add guest</button></label></div></form>
+ <details class="card"><summary>Import a list</summary><p class="small">One guest per line: name, phone, household size. Paste from Excel or your contacts.</p>
+  <textarea class="in" id="imp" placeholder="Hassan Cassim, 0821112222, 3"></textarea><div class="bar" style="margin-top:8px"><button class="btn" id="doImp">Import</button><span class="small" id="impMsg"></span></div></details>
+ <div class="bar"><input class="in" id="q" placeholder="Search guests" value="${esc(q)}" style="flex:1"><span class="small">${S.guests.length} households · ${S.guests.reduce((a,g)=>a+g.seats,0)} people</span></div>
+ ${list.map(g=>`<div class="card"><div class="g-head"><div><div class="g-name">${esc(g.name)}</div><div class="small">${esc(g.phone)} · household of ${g.seats}</div></div>
+  <div style="display:flex;gap:6px;align-items:center"><span class="step" title="Household size"><button data-seat="${g.id}" data-d="-1" aria-label="Fewer seats">−</button><span>${g.seats}</span><button data-seat="${g.id}" data-d="1" aria-label="More seats">+</button></span>
+  <button class="x ${armed===g.id?'arm':''}" data-del="${g.id}" aria-label="Remove guest">${armed===g.id?'Sure?':'✕'}</button></div></div>
+  <div class="chips">${invEvs().map(e=>`<button class="chip" aria-pressed="${!!g.inv[e.id]}" data-t="${g.id}" data-e="${e.id}">${esc(e.name)}${g.inv[e.id]?' · '+g.inv[e.id]:''}</button>`).join('')}</div>
+  ${gInv(g).length&&g.seats>1?`<div class="split">${gInv(g).map(e=>`<span>${esc(e.name)} seats <span class="step"><button data-fs="${g.id}" data-e="${e.id}" data-d="-1" aria-label="Fewer seats for ${esc(e.name)}">−</button><span>${g.inv[e.id]}</span><button data-fs="${g.id}" data-e="${e.id}" data-d="1" aria-label="More seats for ${esc(e.name)}">+</button></span></span>`).join('')}</div>`:''}</div>`).join('')||'<div class="empty">No guests match.</div>'}`}
+
+function vEvents(){
+ return `<div class="card"><div class="fgrid"><label>Couple<input class="in" data-s="couple" value="${esc(S.couple)}"></label>
+  <label>RSVP deadline<input class="in" type="date" data-s="deadline" value="${esc(S.deadline)}"></label></div></div>
+ ${evs().map(e=>`<div class="card ev"><div class="when">${esc(fd(e.date))}<small>${esc(e.time)}</small>${isA(e)?'<span class="tag sent" style="margin-top:6px">Announcement</span>':''}</div><div>
+  <div class="fgrid"><label>Function<input class="in" data-ev="${e.id}" data-k="name" value="${esc(e.name)}"></label>
+  <label>Date<input class="in" type="date" data-ev="${e.id}" data-k="date" value="${esc(e.date)}"></label>
+  <label>Time<input class="in" type="time" data-ev="${e.id}" data-k="time" value="${esc(e.time)}"></label>
+  <label>Venue<input class="in" data-ev="${e.id}" data-k="venue" value="${esc(e.venue)}"></label>
+  <label>Dress code<input class="in" data-ev="${e.id}" data-k="dress" value="${esc(e.dress)}"></label>
+  <label class="tick"><input type="checkbox" data-ev="${e.id}" data-k="kind" ${isA(e)?'checked':''}> Announcement only: sent to everyone, no RSVP</label>
+  <label>&nbsp;<button class="btn alt ${armed===e.id?'arm':''}" data-delev="${e.id}">${armed===e.id?'Tap again to remove':'Remove'}</button></label></div></div></div>`).join('')}
+ <button class="btn gold" id="addE">Add a function</button>`}
+
+function vSend(){
+ const todo=g=>gInv(g).some(e=>!g.sent[e.id]);
+ const list=S.guests.filter(g=>gInv(g).length&&(sendFilter==='all'||todo(g)));
+ return `<div class="card"><label class="small" style="display:grid;gap:3px">RSVP link base (your live site later)<input class="in" data-s="base" value="${esc(S.base)}"></label></div>
+ <div class="bar"><button class="chip" aria-pressed="${sendFilter==='todo'}" data-f="todo">Not sent yet (${S.guests.filter(g=>gInv(g).length&&todo(g)).length})</button>
+ <button class="chip" aria-pressed="${sendFilter==='all'}" data-f="all">Everyone</button></div>
+ ${list.map(g=>`<div class="card"><div class="g-head"><div><div class="g-name">${esc(g.name)}</div><div class="small">${esc(g.phone)} · household of ${g.seats}</div></div>
+  ${todo(g)?'':'<span class="tag sent">Sent</span>'}</div>
+  <div class="msg">${esc(msg(g))}</div>
+  <div class="bar"><a class="btn" href="https://wa.me/${wa(g.phone)}?text=${encodeURIComponent(msg(g))}" target="_blank" rel="noopener" data-sent="${g.id}">Open in WhatsApp</a>
+  <button class="btn alt" data-copy="${g.id}">Copy message</button><a class="btn alt" href="#rsvp-${g.id}">Preview their RSVP page</a></div></div>`).join('')||'<div class="empty">Everyone has their invite. 🎉</div>'}`}
+
+function vResp(){
+ return invEvs().map(e=>{const s=stats(e),t=s.seats||1;
+  const rows=S.guests.filter(g=>g.inv[e.id]).map(g=>{const r=g.rsvp[e.id];
+   const tag=r?.a==='yes'?`<span class="tag ok">Coming · ${r.n}</span>`:r?.a==='no'?'<span class="tag no">Declined</span>':g.sent[e.id]?'<span class="tag">Awaiting</span>':'<span class="tag">Not sent</span>';
+   return `<div><span>${esc(g.name)}${g.diet?` <span class="small">· ${esc(g.diet)}</span>`:''}</span>${tag}</div>`}).join('');
+  return `<div class="card"><div class="g-head"><div><h2 style="font-size:30px">${esc(e.name)}</h2><div class="small">${esc(fd(e.date))}, ${esc(e.time)} · ${esc(e.venue)}</div></div>
+  <div style="text-align:right"><div class="big">${s.yes}</div><div class="small">confirmed of ${s.seats} seats</div></div></div>
+  <div class="meter"><i style="width:${s.yes/t*100}%;background:#2f8f5b"></i><i style="width:${s.no/t*100}%;background:var(--rose)"></i></div>
+  <div class="small">${s.yes} coming · ${s.no} declined · ${s.pend} pending</div>
+  <details style="margin-top:8px"><summary class="small" style="cursor:pointer">Guest list (${s.inv})</summary><div class="rows">${rows||'<div>No one invited yet</div>'}</div></details></div>`}).join('')+
+ `<div class="bar"><button class="btn gold" id="csv">Copy CSV for caterer</button><span class="small" id="csvMsg"></span>
+  <button class="btn alt ${armed==='reset'?'arm':''}" id="reset" style="margin-left:auto">${armed==='reset'?'Tap again to reset':'Reset sample data'}</button></div>`}
+
+function vGuest(g){
+ if(!g)return '<p class="lead">This invite link isn\'t valid.</p>';
+ const done=g._done;
+ return `<p class="small" style="text-align:center;letter-spacing:.02em">You're invited to the wedding of</p><h1>${esc(S.couple)}</h1>
+ <p class="lead">Dear ${esc(g.name)}, please let us know who's coming to each function by ${esc(fd(S.deadline,{day:'numeric',month:'long'}))}.</p>
+ ${evs().filter(e=>isA(e)||g.inv[e.id]).map(e=>{if(isA(e))return `<div class="card ev" style="grid-template-columns:90px 1fr;border-style:dashed"><div class="when" style="font-size:22px">${esc(fd(e.date))}<small>${esc(e.time)}</small></div><div><h3 style="font-size:26px">${esc(e.name)}</h3><div class="small">${esc(e.venue)}</div><div class="small" style="margin-top:6px">Announcement · no reply needed</div></div></div>`;const r=g.rsvp[e.id]||{};return `<div class="card"><div class="ev" style="grid-template-columns:90px 1fr"><div class="when" style="font-size:22px">${esc(fd(e.date))}<small>${esc(e.time)}</small></div>
+  <div><h3 style="font-size:26px">${esc(e.name)}</h3><div class="small">${esc(e.venue)}${e.dress?' · '+esc(e.dress):''}</div>
+  <div class="small" style="font-weight:700;color:var(--ink)">${g.inv[e.id]} seat${g.inv[e.id]>1?'s':''} reserved</div>
+  <div class="bar" style="margin:10px 0 0"><span class="seg"><button aria-pressed="${r.a==='yes'}" data-ra="${e.id}" data-v="yes">Attending</button><button class="n" aria-pressed="${r.a==='no'}" data-ra="${e.id}" data-v="no">Can't make it</button></span>
+  ${r.a==='yes'?`<span class="step"><button data-rn="${e.id}" data-d="-1" aria-label="Fewer">−</button><span>${r.n}</span><button data-rn="${e.id}" data-d="1" aria-label="More">+</button></span>`:''}</div></div></div></div>`}).join('')}
+ <label class="small" style="display:grid;gap:4px;margin:6px 0 14px">Dietary needs or a note for the couple<textarea class="in" id="diet" style="min-height:70px">${esc(g.diet)}</textarea></label>
+ <button class="btn gold" style="width:100%" id="rsvpGo">${done?'Update my RSVP':'Send my RSVP'}</button>
+ ${done?'<p style="text-align:center;font-weight:600;margin-top:12px">Thank you, your reply has been saved.</p>':''}
+ <p class="small" style="text-align:center;margin-top:18px"><a href="#send" style="color:var(--mut)">← Back to host view (prototype only)</a></p>`}
+
+function route(){
+ const h=location.hash.slice(1)||'guests';const m=h.match(/^rsvp-(\w+)$/);
+ $('guestView').style.display=m?'block':'none';$('hostHead').style.display=m?'none':'';$('main').style.display=m?'none':'';
+ if(m){$('inv').innerHTML=vGuest(S.guests.find(g=>g.id===m[1]));return}
+ head();for(const a of $('nav').children)a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+h);
+ $('main').innerHTML=({guests:vGuests,events:vEvents,send:vSend,responses:vResp}[h]||vGuests)();
+}
+const rerender=()=>{save();route()};
+const curGuest=()=>{const m=location.hash.match(/^#rsvp-(\w+)$/);return m&&S.guests.find(g=>g.id===m[1])};
+const copy=async(t,el)=>{try{await navigator.clipboard.writeText(t);el.textContent='Copied ✓'}catch(e){el.textContent='Copy blocked, select the text instead'}};
+
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('button,a');if(!b)return;const d=b.dataset;
+ if(d.del||d.delev||b.id==='reset'){const k=d.del||d.delev||'reset';
+  if(armed!==k){armed=k;route();return}armed=null;
+  if(d.del)S.guests=S.guests.filter(g=>g.id!==d.del);
+  else if(d.delev){S.events=S.events.filter(e=>e.id!==d.delev);S.guests.forEach(g=>{delete g.inv[d.delev];delete g.rsvp[d.delev];delete g.sent[d.delev]})}
+  else S=seed();return rerender()}
+ armed=null;
+ if(d.t){const g=S.guests.find(x=>x.id===d.t);if(g.inv[d.e]){delete g.inv[d.e];delete g.rsvp[d.e]}else g.inv[d.e]=g.seats;return rerender()}
+ if(d.fs){const g=S.guests.find(x=>x.id===d.fs);g.inv[d.e]=Math.max(1,Math.min(g.seats,g.inv[d.e]+ +d.d));const r=g.rsvp[d.e];if(r&&r.n>g.inv[d.e])r.n=g.inv[d.e];return rerender()}
+ if(d.all||d.none){S.guests.forEach(g=>{if(d.all){if(!g.inv[d.all])g.inv[d.all]=g.seats}else{delete g.inv[d.none];delete g.rsvp[d.none]}});return rerender()}
+ if(d.seat){const g=S.guests.find(x=>x.id===d.seat);const old=g.seats;g.seats=Math.max(1,Math.min(20,g.seats+ +d.d));for(const k in g.inv){if(g.inv[k]===old||g.inv[k]>g.seats)g.inv[k]=g.seats;const r=g.rsvp[k];if(r&&r.n>g.inv[k])r.n=g.inv[k]}return rerender()}
+ if(d.f){sendFilter=d.f;return route()}
+ if(d.sent){const g=S.guests.find(x=>x.id===d.sent);gInv(g).forEach(e=>g.sent[e.id]=1);save();setTimeout(route,300);return}
+ if(d.copy){const g=S.guests.find(x=>x.id===d.copy);copy(msg(g),b);gInv(g).forEach(e=>g.sent[e.id]=1);save();return}
+ if(b.id==='addE'){S.events.push({id:uid('e'),name:'New function',date:'',time:'18:00',venue:'',dress:''});return rerender()}
+ if(b.id==='doImp'){let n=0;for(const line of $('imp').value.split('\n')){const[nm,ph,st]=line.split(/[,;\t]/).map(s=>(s||'').trim());
+   if(nm&&ph){S.guests.push({id:uid('g'),name:nm,phone:ph,seats:Math.max(1,parseInt(st)||1),inv:{},sent:{},rsvp:{},diet:''});n++}}
+  save();route();$('impMsg')&&($('impMsg').textContent=`${n} guests added`);return}
+ if(b.id==='csv'){const rows=[['Function','Date','Guest','Phone','Invited seats','Status','Attending','Dietary']];
+  for(const e of invEvs())for(const g of S.guests)if(g.inv[e.id]){const r=g.rsvp[e.id];rows.push([e.name,e.date,g.name,g.phone,g.inv[e.id],r?.a||'pending',r?.a==='yes'?r.n:0,g.diet])}
+  copy(rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n'),$('csvMsg'));return}
+ const g=curGuest();if(!g)return;
+ if(d.ra){g.rsvp[d.ra]={a:d.v,n:d.v==='yes'?(g.rsvp[d.ra]?.n||g.inv[d.ra]):0};g._done=0;return rerender()}
+ if(d.rn){const r=g.rsvp[d.rn];r.n=Math.max(1,Math.min(g.inv[d.rn],r.n+ +d.d));g._done=0;return rerender()}
+ if(b.id==='rsvpGo'){g.diet=$('diet').value.trim();if(gInv(g).some(e=>!g.rsvp[e.id])){b.textContent='Please answer each function';return}g._done=1;return rerender()}
+});
+document.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target;if(f.id!=='addG')return;
+ S.guests.unshift({id:uid('g'),name:f.n.value.trim(),phone:f.p.value.trim(),seats:Math.max(1,parseInt(f.s.value)||1),inv:{},sent:{},rsvp:{},diet:''});rerender()});
+document.addEventListener('input',ev=>{const t=ev.target,d=t.dataset;
+ if(t.id==='q'){q=t.value;route();const n=$('q');n.focus();n.setSelectionRange(q.length,q.length);return}
+ if(d.s){S[d.s]=t.value;save();head();return}
+});
+document.addEventListener('change',ev=>{const t=ev.target,d=t.dataset;if(d.ev){const e=S.events.find(x=>x.id===d.ev);if(t.type==='checkbox'){e.kind=t.checked?'announce':'';if(t.checked)S.guests.forEach(g=>{delete g.inv[e.id];delete g.rsvp[e.id];delete g.sent[e.id]})}else e[d.k]=t.value;rerender()}});
+window.addEventListener('hashchange',()=>{armed=null;route();scrollTo(0,0)});
+route();
+}
+</script>
+</body>
+</html>
